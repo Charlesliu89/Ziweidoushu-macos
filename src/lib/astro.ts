@@ -25,20 +25,17 @@ export interface BirthInfo {
 }
 
 export function hourToTimeIndex(hour: number, minute = 0): number {
-  const normalizedHour = Math.trunc(hour)
-  const normalizedMinute = Math.trunc(minute)
-
-  if (normalizedHour < 0 || normalizedHour > 23) {
-    throw new RangeError('hour must be between 0 and 23')
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new RangeError('hour must be an integer between 0 and 23')
   }
 
-  if (normalizedMinute < 0 || normalizedMinute > 59) {
-    throw new RangeError('minute must be between 0 and 59')
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) {
+    throw new RangeError('minute must be an integer between 0 and 59')
   }
 
-  if (normalizedHour === 23) return 12
-  if (normalizedHour === 0) return 0
-  return Math.floor((normalizedHour + 1) / 2)
+  if (hour === 23) return 12
+  if (hour === 0) return 0
+  return Math.floor((hour + 1) / 2)
 }
 
 export function generateChart(info: BirthInfo): FunctionalAstrolabe {

@@ -77,8 +77,11 @@ npm run privacy:audit
 ## 验证
 
 ```bash
+npm run check
 npm test
 ```
+
+验证包含核心结构不变量、公开 demo 文墨标记、本地金样例对齐和隐私审计。本地金样例默认读取 `output/golden.json`；文件不存在时自动跳过，不影响公开仓库运行。四柱原始字段可用 `npm run validate:golden:strict` 单独审计。
 
 验证样例固定为：
 

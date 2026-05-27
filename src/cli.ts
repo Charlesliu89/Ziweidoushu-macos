@@ -23,6 +23,36 @@ function readNumber(args: string[], name: string): number {
   return value
 }
 
+function readInteger(args: string[], name: string): number {
+  const value = readNumber(args, name)
+  if (!Number.isInteger(value)) {
+    throw new Error(`${name} must be an integer`)
+  }
+  return value
+}
+
+function readOptionalInteger(args: string[], name: string, defaultValue: number): number {
+  const raw = readOption(args, name)
+  if (raw === undefined) return defaultValue
+
+  const value = Number(raw)
+  if (!Number.isInteger(value)) {
+    throw new Error(`${name} must be an integer`)
+  }
+  return value
+}
+
+function readOptionalLongitude(args: string[]): number | undefined {
+  const raw = readOption(args, '--longitude')
+  if (raw === undefined) return undefined
+
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value < -180 || value > 180) {
+    throw new Error('--longitude must be a number between -180 and 180')
+  }
+  return value
+}
+
 function normalizeGender(value: string | undefined): Gender {
   if (value === 'male' || value === '男') return 'male'
   if (value === 'female' || value === '女') return 'female'
@@ -37,14 +67,14 @@ function parseArgs(args: string[]): CliArgs {
 
   return {
     birthInfo: {
-      year: readNumber(args, '--year'),
-      month: readNumber(args, '--month'),
-      day: readNumber(args, '--day'),
-      hour: readNumber(args, '--hour'),
-      minute: Number(readOption(args, '--minute') ?? 0),
+      year: readInteger(args, '--year'),
+      month: readInteger(args, '--month'),
+      day: readInteger(args, '--day'),
+      hour: readInteger(args, '--hour'),
+      minute: readOptionalInteger(args, '--minute', 0),
       gender: normalizeGender(readOption(args, '--gender')),
       location: readOption(args, '--location'),
-      longitude: readOption(args, '--longitude') ? Number(readOption(args, '--longitude')) : undefined,
+      longitude: readOptionalLongitude(args),
     },
     targetDate: readOption(args, '--target-date'),
     outPath: readOption(args, '--out') ?? 'output/ziwei-chart.json',

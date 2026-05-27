@@ -8,16 +8,18 @@
 
 | 项目 | 类型 | 许可证 | 结论 |
 | --- | --- | --- | --- |
-| `SylarLong/iztro` | TypeScript 排盘引擎 | MIT | 主引擎。命盘、大限、流年、流月、流日、流时完整，已和文墨样例核心字段校验一致。 |
+| `SylarLong/iztro` | TypeScript 排盘引擎 | MIT | 主引擎。命盘、大限、流年、流月、流日、流时完整，已和文墨样例核心盘面字段校验一致。 |
 | `lzm0x219/ziwei` / `@ziweijs/core` | TypeScript 北派规则库 | MIT | 适合作为自化、向心自化、真太阳时和北派数据结构参考；当前版本日期/时区调用需谨慎。 |
 | `SylarLong/react-iztro` | React 命盘组件 | MIT | 展示层参考，底层仍是 `iztro`。不建议替换当前 UI，只吸收盘面标记方式。 |
 | `Renhuai123/ziwei-doushu` | Next.js 应用 | MIT | 有倪海夏体系解读、格局、合盘知识；核心排盘仍依赖 `iztro`，适合作为断语和提示词素材。 |
 | `EdwinXiang/dart_iztro` | Flutter/Dart 端口 | MIT | 适合移动端参考，包含真太阳时/城市数据；Web 项目不直接依赖。 |
 | `x-haose/py-iztro` | Python 包装库 | 未见许可证文件 | 运行逻辑包装 `iztro` JS，可用于服务端验证；未明确许可证，不纳入生产代码。 |
 
+补充判断见 `docs/alignment-validation.md`：当前不把第二开源排盘引擎加入默认依赖，优先使用文墨天机导出的本地金样例做对齐验证。
+
 ## 规则取舍
 
-主引擎继续使用 `iztro`，因为它和文墨样例在农历、四柱、命身宫、主辅星、生年四化、大限、流年、流月能力上已经对齐。
+主引擎继续使用 `iztro`，因为它和文墨样例在农历、命身宫、主辅星、生年四化、大限、流年、流月和文墨标记能力上已经对齐。四柱原始字段存在不同口径，默认验证不把它作为硬判定，需用 strict 金样例单独审计。
 
 文墨风格差异主要不在底层排盘，而在展示和叠加规则：
 
@@ -38,6 +40,8 @@
 - `src/lib/serialize.ts`：把排盘结果序列化为稳定 JSON 结构。
 - `src/lib/wenmo-rules.ts`：生成文墨展示标记和流限摘要。
 - `scripts/validate-demo-chart.mjs`：使用演示参数验证核心文墨标记，不保存真实案例。
+- `scripts/validate-core-invariants.mjs`：使用公开合成样例验证时辰、十二宫、四化标记和流限不变量。
+- `scripts/validate-golden-chart.mjs`：如果本机存在忽略目录里的金样例，重排后对稳定字段做对齐验证；缺失时跳过。
 - `scripts/privacy-audit.mjs`：上传前检查 `.gitignore` 和公开文件中的隐私风险。
 - `docs/`：只放技术说明，不放真实输入、命盘 JSON 或解读记录。
 

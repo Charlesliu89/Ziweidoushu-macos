@@ -17,12 +17,15 @@
     "lint": "node node_modules/eslint/bin/eslint.js .",
     "privacy:audit": "node scripts/privacy-audit.mjs",
     "audit": "npm audit --audit-level=moderate",
-    "check": "node node_modules/typescript/bin/tsc -p tsconfig.json && node node_modules/eslint/bin/eslint.js . && node scripts/validate-demo-chart.mjs && node scripts/privacy-audit.mjs",
+    "check": "node node_modules/typescript/bin/tsc -p tsconfig.json && node node_modules/eslint/bin/eslint.js . && node scripts/validate-core-invariants.mjs && node scripts/validate-demo-chart.mjs && node scripts/validate-golden-chart.mjs && node scripts/privacy-audit.mjs",
+    "validate:core": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-core-invariants.mjs",
     "validate:demo": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-demo-chart.mjs",
-    "test": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-demo-chart.mjs && node scripts/privacy-audit.mjs"
+    "validate:golden": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-golden-chart.mjs",
+    "validate:golden:strict": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-golden-chart.mjs --strict-natal",
+    "test": "node node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/validate-core-invariants.mjs && node scripts/validate-demo-chart.mjs && node scripts/validate-golden-chart.mjs && node scripts/privacy-audit.mjs"
   },
   "dependencies": {
-    "iztro": "^2.5.4"
+    "iztro": "2.5.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
