@@ -1,4 +1,12 @@
-import { generateChart, hourToShichen, type BirthInfo, type FunctionalAstrolabe } from './astro.js'
+import {
+  generateChart,
+  resolveBirthTime,
+  type BirthInfo,
+  type FunctionalAstrolabe,
+  type ResolvedBirthTime,
+  type TimeMode,
+  type TrueSolarTimeAdjustment,
+} from './astro.js'
 import {
   buildWenmoPalaceDecorations,
   getStemSihuaLabels,
@@ -92,7 +100,11 @@ export interface ZiweiJsonDocument {
     config: Record<string, string>
   }
   input: BirthInfo & {
+    timeMode: TimeMode
     shichen: string
+    clockTime: ResolvedBirthTime['clock']
+    effectiveTime: ResolvedBirthTime['effective']
+    trueSolar?: TrueSolarTimeAdjustment
   }
   natal: {
     gender: string
@@ -112,6 +124,7 @@ export interface ZiweiJsonDocument {
     birthYearSihua: string[]
   }
   palaces: PalaceJson[]
+  layers: ChartLayersJson
   horoscope?: HoroscopeJson
 }
 
@@ -179,6 +192,25 @@ export interface HoroscopeScopeJson {
   palaceNames: string[]
   mutagens: string[]
   starsByPalace?: StarJson[][]
+}
+
+export interface ChartLayersJson {
+  original: ChartLayerJson
+  decadal?: ChartLayerJson
+  yearly?: ChartLayerJson
+  monthly?: ChartLayerJson
+}
+
+export interface ChartLayerJson {
+  key: 'original' | 'decadal' | 'yearly' | 'monthly'
+  name: '原局' | '大限' | '流年' | '流月'
+  targetDate?: string
+  scope?: HoroscopeScopeJson
+  palaces: LayerPalaceJson[]
+}
+
+export interface LayerPalaceJson extends PalaceJson {
+  layerStars: StarJson[]
 }
 
 function stringValue(value: unknown): string | undefined {
@@ -291,12 +323,61 @@ function serializeHoroscope(chart: FunctionalAstrolabe, targetDate: string | Dat
   }
 }
 
+function buildLayerPalaces(palaces: PalaceJson[], scope?: HoroscopeScopeJson): LayerPalaceJson[] {
+  return palaces.map((palace) => ({
+    ...palace,
+    layerStars: scope?.starsByPalace?.[palace.index] ?? [],
+  }))
+}
+
+function buildChartLayers(palaces: PalaceJson[], horoscope?: HoroscopeJson): ChartLayersJson {
+  const layers: ChartLayersJson = {
+    original: {
+      key: 'original',
+      name: '原局',
+      palaces: buildLayerPalaces(palaces),
+    },
+  }
+
+  if (!horoscope) return layers
+
+  return {
+    ...layers,
+    decadal: {
+      key: 'decadal',
+      name: '大限',
+      targetDate: horoscope.targetDate,
+      scope: horoscope.decadal,
+      palaces: buildLayerPalaces(palaces, horoscope.decadal),
+    },
+    yearly: {
+      key: 'yearly',
+      name: '流年',
+      targetDate: horoscope.targetDate,
+      scope: horoscope.yearly,
+      palaces: buildLayerPalaces(palaces, horoscope.yearly),
+    },
+    monthly: {
+      key: 'monthly',
+      name: '流月',
+      targetDate: horoscope.targetDate,
+      scope: horoscope.monthly,
+      palaces: buildLayerPalaces(palaces, horoscope.monthly),
+    },
+  }
+}
+
 export function buildZiweiJson(info: BirthInfo, options: ZiweiJsonOptions = {}): ZiweiJsonDocument {
-  const chart = generateChart(info)
+  const resolvedTime = resolveBirthTime(info)
+  const chart = generateChart(info, resolvedTime)
   const decorations = buildWenmoPalaceDecorations(chart)
   const decorationByIndex = new Map(decorations.map((item) => [item.palaceIndex, item]))
   const birthYearStem = String(chart.rawDates.chineseDate.yearly[0])
   const soulPalaceBranch = String(chart.earthlyBranchOfSoulPalace)
+  const palaces = (chart.palaces as PalaceRecord[]).map((palace) => (
+    serializePalace(palace, decorationByIndex.get(palace.index), resolvedTime.effective.year)
+  ))
+  const horoscope = options.targetDate ? serializeHoroscope(chart, options.targetDate) : undefined
 
   return {
     schemaVersion: 'wenmo-ziwei-json/v1',
@@ -316,7 +397,11 @@ export function buildZiweiJson(info: BirthInfo, options: ZiweiJsonOptions = {}):
     input: {
       ...info,
       minute: info.minute ?? 0,
-      shichen: hourToShichen(info.hour, info.minute ?? 0),
+      timeMode: resolvedTime.timeMode,
+      shichen: resolvedTime.effective.shichen,
+      clockTime: resolvedTime.clock,
+      effectiveTime: resolvedTime.effective,
+      trueSolar: resolvedTime.trueSolar,
     },
     natal: {
       gender: String(chart.gender),
@@ -335,9 +420,8 @@ export function buildZiweiJson(info: BirthInfo, options: ZiweiJsonOptions = {}):
       soulMaster: SOUL_MASTER_BY_BRANCH[soulPalaceBranch] ?? String(chart.soul),
       birthYearSihua: getStemSihuaLabels(birthYearStem),
     },
-    palaces: (chart.palaces as PalaceRecord[]).map((palace) => (
-      serializePalace(palace, decorationByIndex.get(palace.index), info.year)
-    )),
-    horoscope: options.targetDate ? serializeHoroscope(chart, options.targetDate) : undefined,
+    palaces,
+    layers: buildChartLayers(palaces, horoscope),
+    horoscope,
   }
 }

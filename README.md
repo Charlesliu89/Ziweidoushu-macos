@@ -12,6 +12,7 @@
 - 宫名：`仆役` 统一输出为 `交友宫`
 - 四化：输出生年四化、自化 `↓`、向心自化 `↑`
 - 流限：JSON 可包含大限、流年、流月、流日、流时
+- 出生时间：默认使用钟表时间；可通过 `--time-mode trueSolar` 启用真太阳时修正
 
 ## macOS 环境
 
@@ -40,6 +41,19 @@ bash scripts/doctor-macos.sh
 npm run build
 npm run generate -- --year 2000 --month 1 --day 1 --hour 0 --minute 0 --gender male --target-date 2026-01-01 --out output/demo-chart.json
 ```
+
+启用真太阳时时，需要提供出生地经度；中国大陆时区可使用默认 `--timezone-offset 8`：
+
+```bash
+npm run generate -- --year 2000 --month 1 --day 1 --hour 0 --minute 0 --gender male --location "$BIRTH_LOCATION" --longitude "$BIRTH_LONGITUDE" --time-mode trueSolar --target-date 2026-01-01 --out output/demo-true-solar.json
+```
+
+输出 JSON 中：
+
+- `input.clockTime` 保留输入的钟表时间
+- `input.effectiveTime` 是实际用于排盘的时间
+- `input.trueSolar` 记录经度修正、均时差和总修正分钟数
+- `layers.original`、`layers.decadal`、`layers.yearly`、`layers.monthly` 分别输出原局、大限、流年、流月
 
 如果当前环境只有 `node`、没有 `npm`，也可以在 `source scripts/macos-env.sh` 后用 Node.js 自带的脚本运行方式：
 

@@ -4,6 +4,7 @@ import {
   getStemSihuaLabels,
   hourToShichen,
   hourToTimeIndex,
+  resolveBirthTime,
 } from '../dist/index.js'
 
 const expectedPalaceNames = new Set([
@@ -59,6 +60,34 @@ assert.throws(() => hourToTimeIndex(12, 60), RangeError)
 assert.throws(() => hourToTimeIndex(12, 30.5), RangeError)
 assert.deepEqual(getStemSihuaLabels('庚'), ['太阳化禄', '武曲化权', '太阴化科', '天同化忌'])
 
+const yanchengTrueSolar = resolveBirthTime({
+  year: 1998,
+  month: 4,
+  day: 26,
+  hour: 3,
+  minute: 5,
+  gender: 'male',
+  longitude: 120.15,
+  timezoneOffset: 8,
+  timeMode: 'trueSolar',
+})
+
+assert.equal(yanchengTrueSolar.timeMode, 'trueSolar')
+assert.equal(yanchengTrueSolar.clock.display, '1998-04-26 03:05')
+assert.equal(yanchengTrueSolar.effective.display, '1998-04-26 03:07')
+assert.equal(yanchengTrueSolar.effective.shichen, '寅时')
+assert.equal(yanchengTrueSolar.effective.timeIndex, 2)
+assert(Math.abs(yanchengTrueSolar.trueSolar.totalCorrectionMinutes - 2.7548) < 0.001)
+assert.throws(() => resolveBirthTime({
+  year: 1998,
+  month: 4,
+  day: 26,
+  hour: 3,
+  minute: 5,
+  gender: 'male',
+  timeMode: 'trueSolar',
+}), RangeError)
+
 const chartCases = [
   {
     name: 'demo-male-midnight',
@@ -85,6 +114,9 @@ function assertChartInvariants(document, caseName) {
   assert.equal(document.schemaVersion, 'wenmo-ziwei-json/v1', `${caseName}: schemaVersion`)
   assert.equal(document.engine.package, 'iztro', `${caseName}: engine package`)
   assert.equal(document.palaces.length, 12, `${caseName}: palace count`)
+  assert.equal(document.input.timeMode, 'clock', `${caseName}: default time mode`)
+  assert.equal(document.input.shichen, document.input.effectiveTime.shichen, `${caseName}: effective shichen`)
+  assert.equal(document.input.clockTime.display, document.input.effectiveTime.display, `${caseName}: clock mode time`)
 
   const indexes = new Set(document.palaces.map((palace) => palace.index))
   assert.deepEqual(indexes, new Set([...Array(12).keys()]), `${caseName}: palace indexes`)
@@ -129,6 +161,8 @@ function assertChartInvariants(document, caseName) {
   assert(['大限', '童限'].includes(document.horoscope.decadal.name), `${caseName}: decadal scope`)
   assert.equal(document.horoscope.yearly.name, '流年', `${caseName}: yearly scope`)
   assert.equal(document.horoscope.monthly.name, '流月', `${caseName}: monthly scope`)
+  assert.equal(document.layers.original.name, '原局', `${caseName}: original layer`)
+  assert.equal(document.layers.original.palaces.length, 12, `${caseName}: original layer palace count`)
 
   for (const scopeName of ['decadal', 'age', 'yearly', 'monthly', 'daily', 'hourly']) {
     const scope = document.horoscope[scopeName]
@@ -137,6 +171,21 @@ function assertChartInvariants(document, caseName) {
       document.palaces[scope.index].displayName,
       `${caseName}: ${scopeName} natal palaceName`,
     )
+  }
+
+  for (const [layerName, displayName] of Object.entries({ decadal: '大限', yearly: '流年', monthly: '流月' })) {
+    const layer = document.layers[layerName]
+    const scope = document.horoscope[layerName]
+    assert(layer, `${caseName}: ${layerName} layer`)
+    assert.equal(layer.name, displayName, `${caseName}: ${layerName} layer name`)
+    assert.equal(layer.targetDate, document.horoscope.targetDate, `${caseName}: ${layerName} target date`)
+    assert.equal(layer.scope.index, scope.index, `${caseName}: ${layerName} scope index`)
+    assert.equal(layer.scope.palaceName, scope.palaceName, `${caseName}: ${layerName} scope palace`)
+    assert.equal(layer.palaces.length, 12, `${caseName}: ${layerName} palace count`)
+
+    for (const palace of layer.palaces) {
+      assert(Array.isArray(palace.layerStars), `${caseName}: ${layerName} layer stars`)
+    }
   }
 }
 

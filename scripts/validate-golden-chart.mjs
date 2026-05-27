@@ -33,6 +33,22 @@ function normalizeScope(scope) {
   }
 }
 
+function normalizeLayer(layer) {
+  if (!layer) return undefined
+
+  return {
+    key: layer.key,
+    name: layer.name,
+    targetDate: layer.targetDate,
+    scope: layer.scope ? normalizeScope(layer.scope) : undefined,
+    palaces: layer.palaces.map((palace) => ({
+      index: palace.index,
+      displayName: palace.displayName,
+      layerStars: palace.layerStars.map(normalizeStar),
+    })),
+  }
+}
+
 function jsonStable(value) {
   return JSON.parse(JSON.stringify(value))
 }
@@ -93,6 +109,14 @@ function normalizeDocument(document, options = {}) {
           hourly: normalizeScope(document.horoscope.hourly),
         }
       : undefined,
+    layers: document.layers
+      ? {
+          original: normalizeLayer(document.layers.original),
+          decadal: normalizeLayer(document.layers.decadal),
+          yearly: normalizeLayer(document.layers.yearly),
+          monthly: normalizeLayer(document.layers.monthly),
+        }
+      : undefined,
   }
 }
 
@@ -126,6 +150,8 @@ const birthInfo = Object.fromEntries(
     fixLeap: golden.input.fixLeap,
     location: golden.input.location,
     longitude: golden.input.longitude,
+    timezoneOffset: golden.input.timezoneOffset,
+    timeMode: golden.input.timeMode,
   }).filter(([, value]) => value !== undefined),
 )
 
