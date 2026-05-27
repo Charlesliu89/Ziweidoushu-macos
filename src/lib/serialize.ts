@@ -63,6 +63,21 @@ interface HoroscopeRecord {
   hourly: HoroscopeScopeRecord
 }
 
+const SOUL_MASTER_BY_BRANCH: Record<string, string> = {
+  子: '贪狼',
+  丑: '巨门',
+  寅: '禄存',
+  卯: '文曲',
+  辰: '廉贞',
+  巳: '武曲',
+  午: '破军',
+  未: '武曲',
+  申: '廉贞',
+  酉: '文曲',
+  戌: '禄存',
+  亥: '巨门',
+}
+
 export interface ZiweiJsonOptions {
   targetDate?: string | Date
 }
@@ -239,14 +254,19 @@ function serializeStarsByPalace(stars?: StarRecord[][]): StarJson[][] | undefine
   return stars?.map((items) => items.map((star) => serializeStar(star)))
 }
 
-function serializeHoroscopeScope(scope: HoroscopeScopeRecord): HoroscopeScopeJson {
+function getNatalPalaceNameByIndex(chart: FunctionalAstrolabe, index: number): string {
+  const palace = (chart.palaces as PalaceRecord[])[index]
+  return getWenmoPalaceTitle(String(palace?.name ?? ''))
+}
+
+function serializeHoroscopeScope(chart: FunctionalAstrolabe, scope: HoroscopeScopeRecord): HoroscopeScopeJson {
   return {
     index: scope.index,
     nominalAge: scope.nominalAge,
     name: String(scope.name),
     heavenlyStem: String(scope.heavenlyStem),
     earthlyBranch: String(scope.earthlyBranch),
-    palaceName: getWenmoPalaceTitle(String(scope.palaceNames[0] ?? '')),
+    palaceName: getNatalPalaceNameByIndex(chart, scope.index),
     palaceNames: scope.palaceNames.map((name) => getWenmoPalaceTitle(String(name))),
     mutagens: scope.mutagen.map((item) => String(item)),
     starsByPalace: serializeStarsByPalace(scope.stars),
@@ -262,12 +282,12 @@ function serializeHoroscope(chart: FunctionalAstrolabe, targetDate: string | Dat
     lunarDate: String(horoscope.lunarDate),
     solarDate: String(horoscope.solarDate),
     wenmoSummary: summarizeWenmoHoroscope(chart, targetDate),
-    decadal: serializeHoroscopeScope(horoscope.decadal),
-    age: serializeHoroscopeScope(horoscope.age),
-    yearly: serializeHoroscopeScope(horoscope.yearly),
-    monthly: serializeHoroscopeScope(horoscope.monthly),
-    daily: serializeHoroscopeScope(horoscope.daily),
-    hourly: serializeHoroscopeScope(horoscope.hourly),
+    decadal: serializeHoroscopeScope(chart, horoscope.decadal),
+    age: serializeHoroscopeScope(chart, horoscope.age),
+    yearly: serializeHoroscopeScope(chart, horoscope.yearly),
+    monthly: serializeHoroscopeScope(chart, horoscope.monthly),
+    daily: serializeHoroscopeScope(chart, horoscope.daily),
+    hourly: serializeHoroscopeScope(chart, horoscope.hourly),
   }
 }
 
@@ -276,6 +296,7 @@ export function buildZiweiJson(info: BirthInfo, options: ZiweiJsonOptions = {}):
   const decorations = buildWenmoPalaceDecorations(chart)
   const decorationByIndex = new Map(decorations.map((item) => [item.palaceIndex, item]))
   const birthYearStem = String(chart.rawDates.chineseDate.yearly[0])
+  const soulPalaceBranch = String(chart.earthlyBranchOfSoulPalace)
 
   return {
     schemaVersion: 'wenmo-ziwei-json/v1',
@@ -309,9 +330,9 @@ export function buildZiweiJson(info: BirthInfo, options: ZiweiJsonOptions = {}):
       zodiac: String(chart.zodiac),
       fiveElementsClass: String(chart.fiveElementsClass),
       bodyPalaceBranch: String(chart.earthlyBranchOfBodyPalace),
-      soulPalaceBranch: String(chart.earthlyBranchOfSoulPalace),
+      soulPalaceBranch,
       bodyMaster: String(chart.body),
-      soulMaster: String(chart.soul),
+      soulMaster: SOUL_MASTER_BY_BRANCH[soulPalaceBranch] ?? String(chart.soul),
       birthYearSihua: getStemSihuaLabels(birthYearStem),
     },
     palaces: (chart.palaces as PalaceRecord[]).map((palace) => (

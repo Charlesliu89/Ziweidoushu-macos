@@ -209,12 +209,17 @@ export function buildWenmoPalaceDecorations(chart: FunctionalAstrolabe): WenmoPa
 export function summarizeWenmoHoroscope(chart: FunctionalAstrolabe, date: Date | string): WenmoHoroscopeSummary {
   const horoscope = chart.horoscope(date)
 
+  const natalPalaceName = (index: number): string => {
+    const palace = chart.palaces[index] as PalaceLike | undefined
+    return getWenmoPalaceTitle(String(palace?.name ?? ''))
+  }
+
   const summarize = (scope: HoroscopeScopeLike): WenmoScopeSummary => ({
     index: scope.index,
     name: String(scope.name),
     heavenlyStem: String(scope.heavenlyStem),
     earthlyBranch: String(scope.earthlyBranch),
-    palaceName: getWenmoPalaceTitle(String(scope.palaceNames[0] ?? '')),
+    palaceName: natalPalaceName(scope.index),
     palaceNames: scope.palaceNames.map((name) => getWenmoPalaceTitle(String(name))),
     mutagens: scope.mutagen.map((item) => String(item)),
   })

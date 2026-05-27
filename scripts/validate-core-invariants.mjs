@@ -21,6 +21,21 @@ const expectedPalaceNames = new Set([
   '父母宫',
 ])
 
+const expectedSoulMasterByBranch = {
+  子: '贪狼',
+  丑: '巨门',
+  寅: '禄存',
+  卯: '文曲',
+  辰: '廉贞',
+  巳: '武曲',
+  午: '破军',
+  未: '武曲',
+  申: '廉贞',
+  酉: '文曲',
+  戌: '禄存',
+  亥: '巨门',
+}
+
 const hourCases = [
   [0, 0, 0, '子时'],
   [1, 0, 1, '丑时'],
@@ -80,6 +95,11 @@ function assertChartInvariants(document, caseName) {
   assert.equal(document.palaces.filter((palace) => palace.isOriginalPalace).length, 1, `${caseName}: original palace`)
   assert.equal(document.palaces.filter((palace) => palace.isBodyPalace).length, 1, `${caseName}: body palace`)
   assert.equal(document.natal.birthYearSihua.length, 4, `${caseName}: birth year sihua`)
+  assert.equal(
+    document.natal.soulMaster,
+    expectedSoulMasterByBranch[document.natal.soulPalaceBranch],
+    `${caseName}: soul master`,
+  )
 
   for (const palace of document.palaces) {
     assert(palace.displayName.endsWith('宫'), `${caseName}: palace title suffix`)
@@ -109,6 +129,15 @@ function assertChartInvariants(document, caseName) {
   assert(['大限', '童限'].includes(document.horoscope.decadal.name), `${caseName}: decadal scope`)
   assert.equal(document.horoscope.yearly.name, '流年', `${caseName}: yearly scope`)
   assert.equal(document.horoscope.monthly.name, '流月', `${caseName}: monthly scope`)
+
+  for (const scopeName of ['decadal', 'age', 'yearly', 'monthly', 'daily', 'hourly']) {
+    const scope = document.horoscope[scopeName]
+    assert.equal(
+      scope.palaceName,
+      document.palaces[scope.index].displayName,
+      `${caseName}: ${scopeName} natal palaceName`,
+    )
+  }
 }
 
 for (const item of chartCases) {
