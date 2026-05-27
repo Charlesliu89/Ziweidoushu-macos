@@ -13,12 +13,39 @@
 - 四化：输出生年四化、自化 `↓`、向心自化 `↑`
 - 流限：JSON 可包含大限、流年、流月、流日、流时
 
-## 使用
+## macOS 环境
 
-```powershell
-$env:PATH = 'E:\Code\ziweridoushu\.tools\node-v24.14.0-win-x64;' + $env:PATH
+```bash
+bash scripts/setup-macos.sh
+source scripts/macos-env.sh
+```
+
+`setup-macos.sh` 会在本项目的 `.tools/` 下安装 macOS 本地 Node.js/npm，并按 `package-lock.json` 执行 `npm ci`。`.tools/`、`node_modules/`、`dist/`、`output/`、`private/` 都是本地目录，默认不会提交到 GitHub。
+
+检查当前 Mac 环境、依赖、构建、lint、demo 排盘和隐私审计：
+
+```bash
+npm run doctor:macos
+```
+
+如果还没有在当前终端执行 `source scripts/macos-env.sh`，也可以直接运行：
+
+```bash
+bash scripts/doctor-macos.sh
+```
+
+## 生成命盘
+
+```bash
 npm run build
 npm run generate -- --year 2000 --month 1 --day 1 --hour 0 --minute 0 --gender male --target-date 2026-01-01 --out output/demo-chart.json
+```
+
+如果当前环境只有 `node`、没有 `npm`，也可以在 `source scripts/macos-env.sh` 后用 Node.js 自带的脚本运行方式：
+
+```bash
+node --run build
+node --run generate -- --year 2000 --month 1 --day 1 --hour 0 --minute 0 --gender male --target-date 2026-01-01 --out output/demo-chart.json
 ```
 
 生成文件只写入本地 JSON，例如：
@@ -43,13 +70,13 @@ exports/  本地导出结果，默认忽略，不上传
 
 真实姓名、出生日期时间、出生地、经纬度、联系方式、命盘 JSON、解读记录和任何客户/案例文件，只能放在已忽略的本地目录中。上传前运行：
 
-```powershell
+```bash
 npm run privacy:audit
 ```
 
 ## 验证
 
-```powershell
+```bash
 npm test
 ```
 
